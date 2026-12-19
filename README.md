@@ -23,7 +23,7 @@ No API key needed, since the Bazaar endpoint is public.
 ## Roadmap
 - [x] Spread tracker and CSV logger
 - [x] Manual flip logger
-- [ ] Live spreads from the order book instead of weekly averages
+- [x] Live spreads from the order book instead of weekly averages
 - [ ] Trade velocity (sales per hour) from repeated snapshots
 - [ ] Realistic profit/hour: margin × slower side's fill rate × my share
 - [ ] Market-making simulator: replay logged data, quote bids/asks, manage inventory, backtest P&L
