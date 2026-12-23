@@ -9,14 +9,15 @@ budget = st.sidebar.select_slider("Budget",value=options[13], options=options, f
 
 max_cv = st.sidebar.slider("Max swing (cv %)", 0, 50, 20)
 roi_min, roi_max = st.sidebar.slider("ROI range (%)", 0, 100, (5, 50))
-min_profit = st.sidebar.slider("Min profit", 0, 200000, 20000, step=5000)
+min_hour = st.sidebar.select_slider("Min coins / hour", options=range(0, 2000001, 50000), value=300000, format_func=lambda v: f"{v:,}")
+cols = ["coins_per_hour", "live", "live vs avg", "per_hour", "cost", "roi"]
 tax = 0.01
 
 st.title("Bazaar flip Finder")
 
 @st.cache_data(ttl=300)
 def load():
-    df = pd.read_csv("bazaar_log.csv")
+    df = pd.read_csv("data/bazaar_log.csv")
     df["roi"] = df["profit"] / df["sell"]
     df['time'] = pd.to_datetime(df['time'])
     snapshot = df["time"].nunique()
@@ -31,11 +32,18 @@ def get_live():
     return data["products"]
 
 df, stats, snapshot = load()
+fills = pd.read_csv("data/fills.csv")
+hourly = stats["volume"] / 168
+totals = fills.groupby("item")[["filled", "minutes"]].sum()
+totals["expected"] = stats["volume"] / 168 * totals["minutes"] / 60
+totals["share"] = (totals["filled"] + 0.10 * hourly) / (totals["expected"] + hourly)
+shares = totals["share"].to_dict()
 top = stats[stats["count"] >= 0.9*snapshot].sort_values("mean", ascending=False)
 top = top[top["cv"] <= max_cv]
 
 
-batch = top[(top["cost"] * 64 <= budget) & (top["roi"] <= roi_max) & (top["roi"] >= roi_min) & (top["mean"] >= min_profit)].sort_values("roi", ascending=False)
+
+batch = top[(top["cost"] * 64 <= budget) & (top["roi"] <= roi_max) & (top["roi"] >= roi_min)].sort_values("roi", ascending=False)
 
 # Live profit
 live = {}
@@ -50,8 +58,38 @@ for item_id in batch.index:
 batch["live"] = batch.index.map(live)
 batch["live vs avg"] = (batch["live"] / batch["mean"] ) * 100
 
+# Coins per hour
+batch["share"] = batch.index.map(lambda item: shares.get(item, 0.1))
+batch["per_hour"] = batch["volume"] / 168 * batch["share"]
+batch["coins_per_hour"] = batch["live"] * batch["per_hour"]
+batch = batch.sort_values("coins_per_hour", ascending=False)
+batch = batch[batch["coins_per_hour"] >= min_hour]
+batch = batch[(batch["live vs avg"] >= 80)  & (batch["live vs avg"] <= 150)]
+
+# Top 3
+untested = batch[~batch.index.isin(shares)]
+rest = batch.iloc[2:]
+untested = rest[~rest.index.isin(shares)]
+picks = pd.concat([batch.head(2), untested.head(1)])
+
+boxes = st.columns(3)
+for box, (item, row) in zip(boxes, picks.iterrows()):
+    box.metric(item, f"{row['coins_per_hour']/1000000:.2f}m / hour", f"{row['live vs avg'] - 100:+.0f}% vs average")
+st.caption("Box 3 is the best item you haven't tested yet.")
+
+
 # Table
-st.dataframe(batch.style.format("{:,.0f}"))
+st.dataframe(
+    batch[cols].style.format("{:,.0f}"),
+    column_config={
+    "coins_per_hour": st.column_config.Column("Coins / hour", help="Profit each x items per hour."),
+    "live": st.column_config.Column("Profit / item", help="Profit on one item right now, after tax."),
+    "live vs avg": st.column_config.Column("vs average (%)", help="100 = normal. Under 80 = wait. Far above 100 may be a spike."),
+    "per_hour": st.column_config.Column("Items / hour", help="How many you might get, assuming you get 25% of the market."),
+    "cost": st.column_config.Column("Cost", help="Average price."),
+    "roi": st.column_config.Column("ROI (%)", help="Profit / cost. Higher is better up to about 50."),
+},
+)
 
 
 # Chart selection
