@@ -23,16 +23,16 @@ while True:
     print(f"{item}: {profit:,.0f} coins")
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
-    file_exists = os.path.exists("flips.csv")
+    file_exists = os.path.exists("data/flips.csv")
 
-    with open("flips.csv", "a", newline="") as f:
+    with open("data/flips.csv", "a", newline="") as f:
         writer = csv.writer(f)
         if not file_exists:
             writer.writerow(['time', 'item', 'buy', 'qty', 'sell', 'profit'])
         writer.writerow([now, item, buy, qty, sell, profit])
 
     total = 0
-    with open("flips.csv", "r") as f:
+    with open("data/flips.csv", "r") as f:
         reader = csv.DictReader(f)
         for row in reader:
             total += float(row['profit'])

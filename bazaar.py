@@ -8,8 +8,9 @@ tax = 0.01
 
 
 def get_ranked():
-    response = requests.get(URL)
+    response = requests.get(URL, timeout=10)
     data = response.json()
+    
 
 
     results = []
@@ -49,9 +50,9 @@ while True:
         print(f"{r['id']:<30} {r['score']:>15,.0f} {r['profit']:>12,.0f} {r['volume']:>12,}")
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
-    file_exists = os.path.exists("bazaar_log.csv")
+    file_exists = os.path.exists("data/bazaar_log.csv")
 
-    with open("bazaar_log.csv", "a", newline="") as f:
+    with open("data/bazaar_log.csv", "a", newline="") as f:
         writer = csv.writer(f)
         if not file_exists:
             writer.writerow(["time", "id", "profit", "volume", "score", "buy", "sell"])

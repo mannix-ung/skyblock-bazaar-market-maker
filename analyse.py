@@ -1,7 +1,7 @@
 import pandas as pd
 pd.options.display.float_format = "{:,.0f}".format
 budget = 20000000
-df = pd.read_csv("bazaar_log.csv")
+df = pd.read_csv("data/bazaar_log.csv")
 
 
 print(df.head())
