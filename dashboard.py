@@ -10,7 +10,7 @@ budget = st.sidebar.select_slider("Budget",value=options[13], options=options, f
 max_cv = st.sidebar.slider("Max swing (cv %)", 0, 50, 20)
 roi_min, roi_max = st.sidebar.slider("ROI range (%)", 0, 100, (5, 50))
 min_hour = st.sidebar.select_slider("Min coins / hour", options=range(0, 2000001, 50000), value=300000, format_func=lambda v: f"{v:,}")
-cols = ["coins_per_hour", "live", "live vs avg", "per_hour", "cost", "roi"]
+cols = ["coins_per_hour", "live", "live vs avg", "per_hour", "cost", "roi", "share %"]
 tax = 0.01
 
 st.title("Bazaar flip Finder")
@@ -60,8 +60,9 @@ batch["live vs avg"] = (batch["live"] / batch["mean"] ) * 100
 
 # Coins per hour
 batch["share"] = batch.index.map(lambda item: shares.get(item, 0.1))
-batch["per_hour"] = batch["volume"] / 168 * batch["share"]
+batch["per_hour"] = batch["volume"] / 168 * 0.10
 batch["coins_per_hour"] = batch["live"] * batch["per_hour"]
+batch["share %"] = batch["share"] * 100
 batch = batch.sort_values("coins_per_hour", ascending=False)
 batch = batch[batch["coins_per_hour"] >= min_hour]
 batch = batch[(batch["live vs avg"] >= 80)  & (batch["live vs avg"] <= 150)]
@@ -88,6 +89,7 @@ st.dataframe(
     "per_hour": st.column_config.Column("Items / hour", help="How many you might get, assuming you get 25% of the market."),
     "cost": st.column_config.Column("Cost", help="Average price."),
     "roi": st.column_config.Column("ROI (%)", help="Profit / cost. Higher is better up to about 50."),
+    "share %": st.column_config.Column("Your share (%)", help="From your buy fills only. 10 = not tested yet."),
 },
 )
 
