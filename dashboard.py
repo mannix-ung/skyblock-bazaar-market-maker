@@ -93,7 +93,6 @@ st.dataframe(
 },
 )
 
-
 # Chart selection
 choice = st.selectbox("Item", batch.index)
 plot = df[df["id"] == choice]
